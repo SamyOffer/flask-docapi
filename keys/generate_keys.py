@@ -1,8 +1,3 @@
-"""Run this script once to generate the RSA key pair used for JWT signing.
-
-Usage:
-    python keys/generate_keys.py
-"""
 import os
 
 from cryptography.hazmat.primitives import serialization

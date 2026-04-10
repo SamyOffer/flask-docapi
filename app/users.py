@@ -29,14 +29,8 @@ def update_profile():
     payload = get_current_user_payload(request)
     if not payload:
         return jsonify({'error': 'Unauthorized'}), 401
-
     user = User.query.get(payload['user_id'])
     data = request.json
-
-    # VULNERABILITY: mass assignment — no whitelist of allowed fields.
-    # Any field present on the User model can be overwritten, including
-    # sensitive ones like `role` or `quota_used`.
-    # A regular user can escalate to admin by sending {"role": "admin"}.
     for key, value in data.items():
         if hasattr(user, key) and key != 'id':
             setattr(user, key, value)
@@ -50,7 +44,6 @@ def list_users():
     payload = get_current_user_payload(request)
     if not payload or payload['role'] != 'admin':
         return jsonify({'error': 'Forbidden'}), 403
-
     users = User.query.all()
     return jsonify([
         {'id': u.id, 'username': u.username, 'email': u.email, 'role': u.role}
@@ -63,7 +56,6 @@ def set_user_role(user_id):
     payload = get_current_user_payload(request)
     if not payload or payload['role'] != 'admin':
         return jsonify({'error': 'Forbidden'}), 403
-
     user = User.query.get_or_404(user_id)
     user.role = request.json.get('role', user.role)
     db.session.commit()

@@ -22,9 +22,6 @@ def create_token(user):
 
 def decode_token(token):
     try:
-        # VULNERABILITY: accepts both RS256 and HS256 — algorithm not enforced.
-        # An attacker can sign a token with HS256 using the public key as the secret,
-        # since the public key is often accessible. This allows forging arbitrary payloads.
         return jwt.decode(
             token,
             current_app.config['JWT_PUBLIC_KEY'],
@@ -68,13 +65,9 @@ def reset_request():
     data = request.json
     user = User.query.filter_by(email=data.get('email')).first()
     if user:
-        # VULNERABILITY: uses random.choices instead of secrets.token_hex.
-        # The token space is small enough to brute-force, and there is no
-        # expiry enforced at the database level — old tokens remain valid forever.
         token_value = ''.join(random.choices(string.ascii_letters + string.digits, k=32))
         db.session.add(ResetToken(user_id=user.id, token=token_value))
         db.session.commit()
-        # In production this would be emailed; here we return it for dev convenience.
         return jsonify({'reset_token': token_value})
     return jsonify({'message': 'If that email exists, a reset link has been sent'})
 
